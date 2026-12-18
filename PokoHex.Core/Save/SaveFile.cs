@@ -32,8 +32,9 @@ public sealed class SaveFile
         Layout = layout;
         Inventory = Enumerable.Range(0, layout.InventoryCount)
             .Select(i => new Item(Data.AsMemory(layout.InventoryOffset + (i * Item.SIZE), Item.SIZE),
-                layout.Version == SaveLayout.Version381.Version,
-                layout.ObtainedItemsOffset != 0 ? Data.AsMemory(layout.ObtainedItemsOffset, SaveLayout.ObtainedItemsCount) : default)).ToArray();
+                layout.Version >= SaveLayout.Version381.Version,
+                layout.ObtainedItemsOffset != 0 ? Data.AsMemory(layout.ObtainedItemsOffset, layout.ObtainedItemsCount) : default,
+                layout.Has600Content)).ToArray();
         Villagers = Enumerable.Range(0, layout.VillagerCount)
             .Select(i => new Villager(i, Data.AsMemory(i * Villager.SIZE, Villager.SIZE),
                 Data.AsMemory(layout.VillagerHomeOffset + (i * VillagerHome.SIZE), VillagerHome.SIZE))).ToArray();
@@ -47,13 +48,15 @@ public sealed class SaveFile
             Catalogue = new Catalogue(Data.AsMemory(layout.PokedexOffset, Catalogue.PokedexCount),
                 Data.AsMemory(layout.HabitatOffset, Catalogue.HabitatCount * Catalogue.HabitatSize),
                 Data.AsMemory(layout.RecipeOffset, Catalogue.RecipeCount * Catalogue.RecipeSize),
-                Data.AsMemory(layout.CookingOffset, Catalogue.CookingCount));
+                Data.AsMemory(layout.CookingOffset, Catalogue.CookingCount),
+                layout.Has600Content);
         if (layout.PlayerAbilitiesOffset != 0)
             Abilities = new PlayerAbilities(Data.AsMemory(layout.PlayerAbilitiesOffset, PlayerAbilities.SIZE),
                 Data.AsMemory(layout.FunctionFlagsOffset, FunctionFlags.SIZE));
     }
 
     public bool LifeCoinsEditable => Layout.LifeCoinsOffset != 0;
+    public bool CanHoldItem(ushort id) => Layout.Has600Content || !ContentVersion.IsNewIn600(id);
 
     public int LifeCoins
     {

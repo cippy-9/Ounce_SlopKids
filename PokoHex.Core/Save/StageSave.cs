@@ -9,19 +9,21 @@ namespace PokoHex.Core;
 
 public sealed class StageSave
 {
-    public const uint Version = 0x0300018B;
+    public const uint Version = 0x0300018B; // 2.0.1
+    public const uint Version605 = 0x0300025D; // 3.0.0
     public const int HeaderSize = 0x124;
     public const int DataSize = 0x83FFDB8;
-    private const int ChunkMap = 0x58571B;
-    private const int ChunkCount = 0x58771B;
-    private const int PartCount = 0x58771F;
-    private const int PartPool = 0x587723;
     private const int PartCapacity = 0xC8000;
-    private const int Points = 0x1207723;
     private const int Grid = 0x23FFEDC;
     private const int ChunkCells = 0x20000;
-    private const int Buildings = 0x4C6418;
     private const int BuildingSize = 18;
+    // 3.0.0 grew the data in front of the building table and the map tables. The cell grid did not move.
+    private readonly int Buildings;
+    private readonly int ChunkMap;
+    private int ChunkCount => ChunkMap + 0x2000;
+    private int PartCount => ChunkMap + 0x2004;
+    private int PartPool => ChunkMap + 0x2008;
+    private int Points => PartPool + PartCapacity * MapPart.SIZE;
     private readonly byte[] Original;
     private readonly byte[] Raw;
     private readonly Dictionary<int, byte> Changed = [];
@@ -41,6 +43,9 @@ public sealed class StageSave
     {
         Original = original;
         Raw = raw;
+        var updated = ReadUInt32LittleEndian(original.AsSpan(4)) == Version605;
+        Buildings = updated ? 0x4CEE9D : 0x4C6418;
+        ChunkMap = updated ? 0x5907F2 : 0x58571B;
         var count = ReadInt32LittleEndian(raw.AsSpan(PartCount));
         var chunks = ReadInt32LittleEndian(raw.AsSpan(ChunkCount));
         if (count is < 1 or > PartCapacity || chunks is < 1 or > 256 || Grid + (long)chunks * ChunkCells * 3 > raw.Length)
@@ -265,7 +270,7 @@ public sealed class StageSave
 
     public static StageSave Read(byte[] data)
     {
-        if (data.Length < HeaderSize || ReadUInt32LittleEndian(data) != 0x31227687 || ReadUInt32LittleEndian(data.AsSpan(4)) != Version)
+        if (data.Length < HeaderSize || ReadUInt32LittleEndian(data) != 0x31227687 || ReadUInt32LittleEndian(data.AsSpan(4)) is not (Version or Version605))
             throw new InvalidDataException("Map editing is not available for this stage version.");
         var length = ReadInt32LittleEndian(data.AsSpan(0x10));
         if (length <= HeaderSize || length > data.Length)

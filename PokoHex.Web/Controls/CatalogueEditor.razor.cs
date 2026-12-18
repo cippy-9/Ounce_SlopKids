@@ -44,7 +44,7 @@ public partial class CatalogueEditor
 
     private void LoadEntries()
     {
-        Entries = CatalogueInfo.GetEntries(View);
+        Entries = Catalogue?.GetEntries(View) ?? CatalogueInfo.GetEntries(View);
         var search = Search.Trim();
         Filtered = Catalogue == null ? [] : Entries.Where(z => z.Text.Contains(search, StringComparison.CurrentCultureIgnoreCase) || z.Value.ToString().Contains(search)).ToArray();
         if (!Filtered.Any(z => z.Value == SelectedEntry))

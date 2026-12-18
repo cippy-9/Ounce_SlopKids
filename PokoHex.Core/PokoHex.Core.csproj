@@ -3,6 +3,12 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Resources\byte\added_600_items.bin" />
+    <EmbeddedResource Include="Resources\byte\added_600_dex.bin" />
+    <EmbeddedResource Include="Resources\byte\added_600_habitats.bin" />
+    <EmbeddedResource Include="Resources\byte\added_600_recipes.bin" />
+    <EmbeddedResource Include="Resources\byte\added_600_cooking.bin" />
+    <EmbeddedResource Include="Resources\byte\item_category.bin" />
     <None Remove="Resources\byte\catalogue_dex.bin" />
     <EmbeddedResource Include="Resources\byte\catalogue_dex.bin" />
     <None Remove="Resources\byte\catalogue_residents.bin" />

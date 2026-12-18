@@ -1,19 +1,43 @@
 <div class="item-select">
     <div class="item-preview"><Sprite Source="@SpriteUtil.GetItem(Selected?.Value ?? 0)" /><span>@Selected?.Display</span></div>
-    <label>Search items:<input type="search" @bind="Search" @bind:event="oninput" placeholder="Name or item ID" /></label>
-    <div class="item-choices" role="listbox" aria-label="Items">
-        @foreach (var item in Filtered)
+    <label>Search items:<input type="search" @bind="Search" @bind:event="oninput" @bind:after="() => Limit = PageSize" placeholder="Name or item ID" /></label>
+    <div class="filter-chips" role="group" aria-label="Item filter">
+        @foreach (var (filter, label, hint) in Chips)
         {
-            <button @key="item.Value" type="button" class="item-choice @(item.Value == Value ? "selected" : "")" role="option" aria-selected="@(item.Value == Value)" @onclick="() => ValueChanged.InvokeAsync(item.Value)">
-                <Sprite Source="@SpriteUtil.GetItem(item.Value)" /><span>@item.Display</span>
+            var unavailable = filter == ItemFilter.New600 && !HasNewItems;
+            <button type="button" aria-pressed="@(Filter == filter ? "true" : "false")" disabled="@unavailable" title="@(unavailable ? "This save is older than 3.0.0." : hint)" @onclick="() => SelectFilter(filter)">@label</button>
+        }
+    </div>
+    <div class="view-toggle" role="group" aria-label="Item view">
+        <button type="button" aria-pressed="@(Grid ? "false" : "true")" @onclick="() => Grid = false">List</button>
+        <button type="button" aria-pressed="@(Grid ? "true" : "false")" @onclick="() => Grid = true">Grid</button>
+    </div>
+    <div class="item-choices @(Grid ? "grid" : null)" role="listbox" aria-label="Items">
+        @foreach (var item in Filtered.Take(Limit))
+        {
+            <button @key="item.Value" type="button" class="@(Grid ? "item-card" : "item-choice") @(item.Value == Value ? "selected" : "")" role="option" aria-selected="@(item.Value == Value)" title="@item.Display" @onclick="() => ValueChanged.InvokeAsync(item.Value)">
+                <Sprite Source="@SpriteUtil.GetItem(item.Value)" />
+                @if (Grid)
+                {
+                    <span class="item-name">@item.Text</span>
+                    <span class="id-badge">#@item.Value.ToString("D4")</span>
+                }
+                else
+                {
+                    <span>@item.Display</span>
+                }
             </button>
         }
         @if (Filtered.Length == 0)
         {
             <p class="muted">No matching items.</p>
         }
+        else if (Filtered.Length > Limit)
+        {
+            <button type="button" class="show-more" @onclick="() => Limit += PageSize">Show more</button>
+        }
     </div>
-    <small class="muted">Showing up to 80 matches. Search to narrow the list.</small>
+    <small class="muted">Showing @Math.Min(Limit, Filtered.Length).ToString("N0") of @Filtered.Length.ToString("N0") matches.</small>
 </div>
 
 @code {
@@ -21,16 +45,43 @@
     [Parameter] public ushort Value { get; set; }
     [Parameter] public EventCallback<ushort> ValueChanged { get; set; }
     [Parameter] public int Language { get; set; }
+    private const int PageSize = 120;
+    private static readonly (ItemFilter Filter, string Label, string Hint)[] Chips =
+    [
+        (ItemFilter.All, "All", "Every item"),
+        (ItemFilter.New600, "New in 3.0.0", "Added by the 3.0.0 update"),
+        (ItemFilter.Seeds, "Seeds", "Seeds to plant"),
+        (ItemFilter.Kits, "Kits", "Building kits"),
+        (ItemFilter.Music, "Music / CD", "Music discs"),
+        (ItemFilter.Wearables, "Wearables", "Hats, bags and accessories to wear"),
+        (ItemFilter.Furniture, "Furniture", "Beds, chairs, tables and storage"),
+        (ItemFilter.Decor, "Decor", "Objects, posters, rugs and toys to place"),
+        (ItemFilter.Blocks, "Blocks & Walls", "Ground, walls, flooring and prints"),
+        (ItemFilter.Building, "Building", "Roofs, doors, pillars, fences and whole buildings"),
+        (ItemFilter.Lights, "Lights & Power", "Lamps, switches and machines"),
+        (ItemFilter.Nature, "Nature", "Trees, grass, crops and flowers"),
+        (ItemFilter.Food, "Food", "Berries, vegetables and dishes"),
+        (ItemFilter.Materials, "Materials", "Ore, lumber, paint and other crafting materials"),
+        (ItemFilter.Gifts, "Gifts", "Gifts from Pokémon and paint balloons"),
+        (ItemFilter.Recipes, "Recipes", "Recipe sets"),
+        (ItemFilter.KeyItems, "Notes & Keys", "Journals, maps, badges and upgrades"),
+        (ItemFilter.Other, "Other", "Held items and anything else"),
+    ];
+    private ItemFilter Filter;
+    private bool Grid;
+    private int Limit = PageSize;
+    private ItemInfo[]? NewItemSource;
+    private bool NewItemFound;
     private int PreviousLanguage = -1;
     private string Search = string.Empty;
     private ItemInfo[]? SearchChoices;
     private string[] SearchLabels = [];
-    private (ItemInfo[] Choices, string Search)? FilterState;
+    private (ItemInfo[] Choices, string Search, ItemFilter Filter)? FilterState;
     private ItemInfo[] Matches = [];
     private (ItemInfo[] Choices, ushort Value)? SelectionState;
     private ItemInfo? SelectedItem;
-    private (ItemInfo[] Choices, ushort Value, string Search, int Language)? LastRender;
-    private (ItemInfo[], ushort, string, int) GetRenderState() => (Choices, Value, Search, Language);
+    private (ItemInfo[] Choices, ushort Value, string Search, int Language, ItemFilter Filter, bool Grid, int Limit)? LastRender;
+    private (ItemInfo[], ushort, string, int, ItemFilter, bool, int) GetRenderState() => (Choices, Value, Search, Language, Filter, Grid, Limit);
     protected override bool ShouldRender() => LastRender != GetRenderState();
     protected override void OnAfterRender(bool firstRender) => LastRender = GetRenderState();
 
@@ -48,11 +99,30 @@
         }
     }
 
+    private bool HasNewItems
+    {
+        get
+        {
+            if (NewItemSource != Choices)
+            {
+                NewItemFound = Choices.Any(z => ContentVersion.IsNewIn600(z.Value));
+                NewItemSource = Choices;
+            }
+            return NewItemFound;
+        }
+    }
+
+    private void SelectFilter(ItemFilter filter)
+    {
+        Filter = filter;
+        Limit = PageSize;
+    }
+
     private ItemInfo[] Filtered
     {
         get
         {
-            var state = (Choices, Search);
+            var state = (Choices, Search, Filter);
             if (FilterState == state)
                 return Matches;
             if (SearchChoices != Choices)
@@ -60,7 +130,7 @@
                 SearchLabels = Choices.Select(z => z.Display).ToArray();
                 SearchChoices = Choices;
             }
-            Matches = Choices.Where((_, i) => SearchLabels[i].Contains(Search, StringComparison.CurrentCultureIgnoreCase)).Take(80).ToArray();
+            Matches = Choices.Where((z, i) => ItemFilters.Matches(Filter, z.Value) && SearchLabels[i].Contains(Search, StringComparison.CurrentCultureIgnoreCase)).ToArray();
             FilterState = state;
             return Matches;
         }
@@ -69,7 +139,10 @@
     protected override void OnParametersSet()
     {
         if (PreviousLanguage != Language)
+        {
             Search = string.Empty;
+            Limit = PageSize;
+        }
         PreviousLanguage = Language;
     }
 }

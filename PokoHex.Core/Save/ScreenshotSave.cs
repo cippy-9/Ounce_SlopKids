@@ -12,11 +12,13 @@ public sealed class ScreenshotSave
     public const uint Version = 0x04000006;
     public const int HeaderSize = 0x40;
     public const int DataSize = 0x2DE7603;
+    public const uint Version600 = 0x04000202; // 3.0.0
+    // 3.0.0 has longer photo records and keeps a second image pool after the first one.
+    public const int DataSize600 = 0x4EEE37D;
     public const int SlotCount = 187;
     public const int ImageSize = 256000;
     private const int Metadata = SlotCount * 4;
-    private const int PoolSize = Metadata + SlotCount * PhotoEntry.SIZE;
-    private const int Pool = PoolSize + 8;
+    private readonly int Pool;
     private const int PoolLength = SlotCount * ImageSize;
     private readonly byte[] Original;
     private readonly byte[] Raw;
@@ -25,35 +27,40 @@ public sealed class ScreenshotSave
     public ReadOnlyMemory<byte> Data => Raw;
     public bool IsEdited => Changed.Count != 0;
 
-    private ScreenshotSave(byte[] original, byte[] raw)
+    private ScreenshotSave(byte[] original, byte[] raw, bool updated)
     {
         Original = original;
         Raw = raw;
-        if (ReadUInt64LittleEndian(raw.AsSpan(PoolSize)) != PoolLength ||
+        var entrySize = updated ? PhotoEntry.SIZE600 : PhotoEntry.SIZE;
+        var poolSize = updated ? 0x12B5C : Metadata + SlotCount * PhotoEntry.SIZE;
+        Pool = poolSize + 8;
+        if (ReadUInt64LittleEndian(raw.AsSpan(poolSize)) != PoolLength ||
             ReadUInt64LittleEndian(raw.AsSpan(Pool + PoolLength)) > ImageSize ||
             ReadUInt64LittleEndian(raw.AsSpan(Pool + PoolLength + 8)) != ImageSize)
             throw new InvalidDataException("The photo allocation is not supported.");
         Entries = Enumerable.Range(0, SlotCount).Select(i =>
-            new PhotoEntry(i, raw.AsMemory(Metadata + i * PhotoEntry.SIZE, PhotoEntry.SIZE))).ToArray();
+            new PhotoEntry(i, raw.AsMemory(Metadata + i * entrySize, entrySize))).ToArray();
         if (Entries.Any(z => !z.IsEmpty && z.Slot >= SlotCount))
             throw new InvalidDataException("A photo reference is outside the image buffer.");
     }
 
     public static ScreenshotSave Read(byte[] data)
     {
-        if (data.Length < HeaderSize || ReadUInt32LittleEndian(data) != 0x31227687 ||
-            ReadUInt32LittleEndian(data.AsSpan(4)) != Version || ReadUInt32LittleEndian(data.AsSpan(8)) != 0x40001)
+        var version = data.Length < HeaderSize ? 0 : ReadUInt32LittleEndian(data.AsSpan(4));
+        if (version is not (Version or Version600) || ReadUInt32LittleEndian(data) != 0x31227687 ||
+            ReadUInt32LittleEndian(data.AsSpan(8)) != 0x40001)
             throw new InvalidDataException("This photo save version is not supported.");
         var length = ReadInt32LittleEndian(data.AsSpan(0x10));
         if (length <= HeaderSize || length > data.Length)
             throw new InvalidDataException("The compressed photo length is invalid.");
         using var input = new MemoryStream(data, HeaderSize, length - HeaderSize, false);
         using var zlib = new ZLibStream(input, CompressionMode.Decompress);
-        var raw = new byte[DataSize];
+        var updated = version == Version600;
+        var raw = new byte[updated ? DataSize600 : DataSize];
         zlib.ReadExactly(raw);
         if (zlib.ReadByte() != -1)
             throw new InvalidDataException("The photo save layout is not supported.");
-        return new ScreenshotSave((byte[])data.Clone(), raw);
+        return new ScreenshotSave((byte[])data.Clone(), raw, updated);
     }
 
     public ReadOnlyMemory<byte> GetImage(PhotoEntry entry)

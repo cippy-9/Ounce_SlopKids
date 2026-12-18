@@ -3,7 +3,7 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace PokoHex.Core;
 
-public sealed class Item(Memory<byte> raw, bool paintEditable = true, Memory<byte> obtained = default)
+public sealed class Item(Memory<byte> raw, bool paintEditable = true, Memory<byte> obtained = default, bool allow600 = true)
 {
     public const int SIZE = 5;
     public const uint ItemIdMask = 0x1FFF;
@@ -16,9 +16,10 @@ public sealed class Item(Memory<byte> raw, bool paintEditable = true, Memory<byt
         get => ReadUInt32LittleEndian(Data);
         set
         {
+            var id = (int)(value & ItemIdMask);
+            RequireAvailable((ushort)id);
             WriteUInt32LittleEndian(Data, value);
             // New items also need an entry in the Collection.
-            var id = (int)(value & ItemIdMask);
             if (id != 0 && id < obtained.Length && obtained.Span[id] == 0)
                 obtained.Span[id] = 0x43;
         }
@@ -84,10 +85,19 @@ public sealed class Item(Memory<byte> raw, bool paintEditable = true, Memory<byt
             return;
         }
 
+        // Check first, so a refused item leaves the slot as it was.
+        RequireAvailable(itemId);
         // Variant and placement bits belong to the old item.
         if (ItemId != itemId)
             RawValue = 0;
         ItemId = itemId;
         Count = (byte)count;
+    }
+
+    // Whatever the slot already holds may be written back; only adding a newer item is refused.
+    private void RequireAvailable(ushort id)
+    {
+        if (!allow600 && ContentVersion.IsNewIn600(id) && id != (ReadUInt32LittleEndian(Data) & ItemIdMask))
+            throw new ArgumentException("This item is new in Pokopia 3.0.0 and can’t be added to an older save.");
     }
 }

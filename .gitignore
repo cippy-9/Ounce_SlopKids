@@ -29,3 +29,5 @@ artifacts/
 *.log
 
 !PokoHex.Core/Resources/byte/catalogue_*.bin
+!PokoHex.Core/Resources/byte/added_600_*.bin
+!PokoHex.Core/Resources/byte/item_category.bin

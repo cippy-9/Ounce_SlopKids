@@ -3,17 +3,13 @@ PokoHex
 
 ![License](https://img.shields.io/badge/License-GPLv3-blue.svg)
 
-Proof of Concept Save Editor for Pokopia (Poko a Pokemon)
+Proof of Concept Save Editor for Pokopia (Poko a Pokemon), a fork of [berichan/PokoHex](https://github.com/berichan/PokoHex) with Pokopia 3.0.0 save support.
 
-Edits savedata dumped from the Nintendo Switch 2.
+**Use it in your browser: [PokoHex.Web](https://cippy-9.github.io/Ounce_SlopKids/)**
+
+Edits savedata dumped from the Nintendo Switch 2 or PS5. 3.0.0 save editing has been tested on a jailbroken PS5.
 
 * Bring your own save file data; this program does not dump it from your console.
-
-## Builds
-
-**Windows**: Download `PokoHex-win-x64.zip` from the [Releases](https://github.com/berichan/PokoHex/releases), extract it, and run `PokoHex.exe`.
-
-**All Platforms/Browser**: Use this repository's GitHub Pages, click here -> [PokoHex.Web](https://berichan.github.io/PokoHex/)
 
 ## Other
 

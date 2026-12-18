@@ -258,7 +258,7 @@ public static class DumpTests
         var file = Path.Combine(save.Folder, "G00", "CMNDAT.BIN");
         var original = File.ReadAllBytes(file);
         var expected = (byte[])common.Data.Clone();
-        var entry = GameInfo.Strings.ItemDataSource.FirstOrDefault(z => z.Value != 0 && z.Value < SaveLayout.ObtainedItemsCount && expected[layout.ObtainedItemsOffset + z.Value] == 0);
+        var entry = GameInfo.Strings.ItemDataSource.FirstOrDefault(z => z.Value != 0 && z.Value < layout.ObtainedItemsCount && expected[layout.ObtainedItemsOffset + z.Value] == 0);
         Assert.SkipUnless(entry != null, "This save has no unregistered catalog item.");
         var id = entry!.Value;
         var pending = new Item(new byte[Item.SIZE]);

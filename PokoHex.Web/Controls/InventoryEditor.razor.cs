@@ -54,8 +54,9 @@ public partial class InventoryEditor
             var state = (SAV, strings, ChoiceRevision, extra);
             if (ChoiceState == state)
                 return CachedChoices;
-            CachedChoices = strings.ItemDataSource.Concat(SAV.Inventory.Select(z => z.ItemId).Append(ItemId).Distinct()
-                    .Where(id => !CatalogIds.Contains(id)).Select(id => new ItemInfo(id, SpriteUtil.GetItemName(id))))
+            var held = SAV.Inventory.Select(z => z.ItemId).Append(ItemId).ToHashSet();
+            CachedChoices = strings.ItemDataSource.Where(z => SAV.CanHoldItem(z.Value) || held.Contains(z.Value))
+                .Concat(held.Where(id => !CatalogIds.Contains(id)).Select(id => new ItemInfo(id, SpriteUtil.GetItemName(id))))
                 .OrderBy(z => z.Value != 0).ThenBy(z => z.Text).ThenBy(z => z.Value).ToArray();
             ChoiceState = state;
             return CachedChoices;

@@ -10,7 +10,10 @@
     <fieldset class="details"><legend>Selected slot</legend>
         <p>@(InventoryStart == 0 ? "Slot" : "Secondary bar slot") @(SelectedSlot - InventoryStart + 1) of @InventoryCount</p>
         <ItemSelect Choices="Choices" Value="ItemId" ValueChanged="CB_Item_Changed" Language="Language" />
-        <label for="item-count">Count:</label><input id="item-count" type="number" min="0" max="255" @bind="Count" @bind:event="oninput" @bind:after="NotifyChanged" />
+        <div class="slot-actions">
+            <label for="item-count">Count:</label><input id="item-count" type="number" min="0" max="255" @bind="Count" @bind:event="oninput" @bind:after="NotifyChanged" />
+            <button class="primary" @onclick="B_Set_Click">Set</button><button @onclick="B_Clear_Click">Clear</button>
+        </div>
         @if (PaintCount != 0)
         {
             <fieldset class="item-paint"><legend>Paint</legend>
@@ -92,7 +95,10 @@
                 </div>
             </fieldset>
         }
-        <div class="buttons"><button class="primary" @onclick="B_Set_Click">Set</button><button @onclick="B_Clear_Click">Clear</button></div>
-        <p class="muted">@((GameInfo.Strings.ItemDataSource.Length - 1).ToString("N0")) items are available.</p>
+        <p class="muted">@((Choices.Length - 1).ToString("N0")) items are available.</p>
+        @if (!SAV.Layout.Has600Content)
+        {
+            <p class="muted">This save is older than 3.0.0, so items added in 3.0.0 are hidden.</p>
+        }
     </fieldset>
 </div>

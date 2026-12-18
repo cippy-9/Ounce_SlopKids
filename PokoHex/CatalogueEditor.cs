@@ -33,7 +33,7 @@ public partial class CatalogueEditor : UserControl
 
     public void RefreshLanguage()
     {
-        Entries = CatalogueInfo.GetEntries(View);
+        Entries = SAV?.GetEntries(View) ?? CatalogueInfo.GetEntries(View);
         LoadEntries();
     }
 

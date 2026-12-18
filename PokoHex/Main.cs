@@ -176,7 +176,7 @@ public partial class Main : Form
     private void BindItems()
     {
         Loading = true;
-        var list = Items.ToList();
+        var list = Items.Where(z => SAV == null || SAV.Common.CanHoldItem(z.Value)).ToList();
         if (list.Count == 0)
             list.Add(new ItemInfo(0, "(Empty)"));
         if (SAV != null)

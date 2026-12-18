@@ -5,7 +5,7 @@ using static System.Buffers.Binary.BinaryPrimitives;
 
 namespace PokoHex.Core;
 
-public sealed class Catalogue(Memory<byte> pokedex, Memory<byte> habitats, Memory<byte> recipes, Memory<byte> cooking)
+public sealed class Catalogue(Memory<byte> pokedex, Memory<byte> habitats, Memory<byte> recipes, Memory<byte> cooking, bool allow600 = true)
 {
     public const int PokedexCount = 1024;
     public const int HabitatCount = 512;
@@ -32,19 +32,25 @@ public sealed class Catalogue(Memory<byte> pokedex, Memory<byte> habitats, Memor
         };
     }
 
+    public bool IsAvailable(CatalogueType type, int index) => allow600 || !ContentVersion.IsNewIn600(type, index);
+
+    public ItemInfo[] GetEntries(CatalogueType type) => CatalogueInfo.GetEntries(type).Where(z => IsAvailable(type, z.Value)).ToArray();
+
     public bool CanUnlock(CatalogueType type, int index, bool partial = false) =>
-        GetState(type, index) < (partial ? 1 : 2) && (!partial || type is CatalogueType.Pokedex or CatalogueType.Habitats);
+        GetState(type, index) < (partial ? 1 : 2) && (!partial || type is CatalogueType.Pokedex or CatalogueType.Habitats) && IsAvailable(type, index);
 
     public void Unlock(CatalogueType type, int index, bool partial = false)
     {
         Validate(type, index);
+        if (!IsAvailable(type, index))
+            throw new ArgumentException("This entry is new in Pokopia 3.0.0 and can’t be added to an older save.");
         if (CanUnlock(type, index, partial))
             Unlock(type, [index], partial);
     }
 
     public void UnlockAll(CatalogueType type)
     {
-        var ids = CatalogueInfo.GetEntries(type).Where(z => CanUnlock(type, z.Value)).Select(z => (int)z.Value).ToArray();
+        var ids = GetEntries(type).Where(z => CanUnlock(type, z.Value)).Select(z => (int)z.Value).ToArray();
         Unlock(type, ids, false);
     }
 
