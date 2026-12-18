@@ -7,7 +7,7 @@ Proof of Concept Save Editor for Pokopia (Poko a Pokemon), a fork of [berichan/P
 
 **Use it in your browser: [PokoHex.Web](https://cippy-9.github.io/Ounce_SlopKids/)**
 
-Edits savedata dumped from the Nintendo Switch 2 or PS5. 3.0.0 save editing has been tested on a jailbroken PS5.
+Edits dumped save data. 3.0.0 version save editing has been tested on a jailbroken PS5.
 
 * Bring your own save file data; this program does not dump it from your console.
 
