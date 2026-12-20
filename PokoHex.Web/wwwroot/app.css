@@ -228,3 +228,5 @@ a { color: var(--accent); }
     .inventory-editor .inventory th:last-child { width: 84px; }
     .inventory-editor .table-scroll { height: auto; flex: 1; max-height: calc(62vh + 300px); }
 }
+
+.flag-note { display: block; padding-bottom: 4px; font-size: 12px; line-height: 1.35; opacity: .65; }

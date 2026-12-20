@@ -1,4 +1,5 @@
 <p>Warning: Flags may affect gameplay progression, toggle these at your own risk.</p>
+<p>Descriptions come from <a href="https://github.com/cycalo/Pokopia-Editor" target="_blank" rel="noopener">cycalo’s research</a> on version 2.0.1 and are not confirmed in game.</p>
 
 @if (Flags == null)
 {
@@ -9,7 +10,7 @@ else
     <div class="split flag-editor">
         <div class="list-pane">
             <div class="filterbar">
-                <input type="search" aria-label="Search flags" placeholder="Search name or ID" @bind:get="Search" @bind:set="TB_Search_Changed" @bind:event="oninput" />
+                <input type="search" aria-label="Search flags" placeholder="Search name, description or ID" @bind:get="Search" @bind:set="TB_Search_Changed" @bind:event="oninput" />
                 <label class="check"><input type="checkbox" @bind:get="KnownOnly" @bind:set="CHK_Known_Changed" />Known only</label>
             </div>
             <div class="table-scroll">
@@ -20,7 +21,7 @@ else
                         {
                             <tr @key="index" class="@(SelectedFlag == index ? "selected" : "")">
                                 <td>@index</td>
-                                <td><button class="row-button" aria-pressed="@(SelectedFlag == index)" @onclick="() => SelectFlag(index)">@FunctionFlagInfo.GetName(index)</button></td>
+                                <td><button class="row-button" aria-pressed="@(SelectedFlag == index)" @onclick="() => SelectFlag(index)">@FunctionFlagInfo.GetName(index)</button><small class="flag-note">@FunctionFlagInfo.GetDescription(index)</small></td>
                                 <td><input type="checkbox" aria-label="@($"{FunctionFlagInfo.GetName(index)} ({index})")"
                                     checked="@(SelectedFlag == index && HasChanges ? Enabled : Flags.GetFlag(index))"
                                     @onchange="e => CHK_Flag_Changed(index, (bool)e.Value!)" /></td>
@@ -33,6 +34,10 @@ else
         </div>
         <fieldset class="details" disabled="@(SelectedFlag < 1)">
             <legend>@(SelectedFlag > 0 ? FunctionFlagInfo.GetName(SelectedFlag) : "Flag")</legend>
+            @if (SelectedFlag > 0)
+            {
+                <p>@FunctionFlagInfo.GetDescription(SelectedFlag)</p>
+            }
             <label class="check"><input type="checkbox" @bind="Enabled" @bind:after="NotifyChanged" />Enabled</label>
             <div class="buttons"><button class="primary" @onclick="B_Set_Click" disabled="@(!HasChanges)">Set</button></div>
         </fieldset>

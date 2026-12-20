@@ -57,7 +57,8 @@ public partial class FlagEditor
         var search = Search.Trim();
         Entries = Flags == null ? [] : Enumerable.Range(1, FunctionFlags.Count - 1)
             .Where(i => (!KnownOnly || FunctionFlagInfo.IsKnown(i)) &&
-                (FunctionFlagInfo.GetName(i).Contains(search, StringComparison.CurrentCultureIgnoreCase) || i.ToString().Contains(search))).ToArray();
+                (FunctionFlagInfo.GetName(i).Contains(search, StringComparison.CurrentCultureIgnoreCase) ||
+                    FunctionFlagInfo.GetDescription(i).Contains(search, StringComparison.CurrentCultureIgnoreCase) || i.ToString().Contains(search))).ToArray();
         if (!Entries.Contains(SelectedFlag))
             SelectedFlag = Entries.FirstOrDefault(-1);
         LoadFlag();

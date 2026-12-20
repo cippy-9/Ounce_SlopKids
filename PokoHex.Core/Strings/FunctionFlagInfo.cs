@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace PokoHex.Core;
 
-public static class FunctionFlagInfo
+public static partial class FunctionFlagInfo
 {
     // These labels describe known behavior; the game stores numeric flag IDs.
     private static readonly IReadOnlyDictionary<int, string> Names = new Dictionary<int, string>
@@ -31,6 +31,21 @@ public static class FunctionFlagInfo
         [114] = "PC appraisal unlocked",
         [133] = "PC environment level unlocked",
         [135] = "Workbench Craft option",
+        [15] = "Rock Smash unlocked",
+        [19] = "Always on",
+        [84] = "Gather Honey unlocked",
+        [86] = "Withered Wasteland milestone",
+        [87] = "Bleak Beach milestone",
+        [88] = "Rocky Ridges milestone",
+        [89] = "Sparkling Skylands milestone",
+        [99] = "Illuminate unlocked",
+        [109] = "Yawn unlocked",
+        [116] = "Engineer unlocked",
+        [118] = "DJ unlocked",
+        [129] = "Tripod bought",
+        [149] = "Bubbly Basin access 1",
+        [150] = "Bubbly Basin access 2",
+        [151] = "Bubbly Basin milestone",
     };
 
     public static bool IsKnown(int index) => index is 54 or 56 or 57 or 71 or 72 or 73 or 74 or 125 or 148 or 153 || Names.ContainsKey(index);
