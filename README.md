@@ -5,7 +5,7 @@ PokoHex
 
 Proof of Concept Save Editor for Pokopia (Poko a Pokemon), a fork of [berichan/PokoHex](https://github.com/berichan/PokoHex) with Pokopia 3.0.0 save support.
 
-**Use it in your browser: [PokoHex.Web](https://cippy-9.github.io/Ounce_SlopKids/)**
+**Use it in your browser: [PokoHex.Web](https://mochikernel.github.io/Ounce_SlopKids/)**
 
 Edits dumped save data. 3.0.0 version save editing has been tested on a jailbroken PS5.
 
